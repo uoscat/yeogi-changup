@@ -104,19 +104,31 @@ stdio로 붙는 MCP 호스트 설정 예:
 
 10회 반복 결과는 `scenarios/results_sample.md`에 있다(29개 시나리오 모두 10/10 동일).
 
-## 배포(빌더 공개 후)
+## 배포(Be My Agent 빌더)
 
-PlayMCP 같은 원격 호스트는 HTTPS 주소가 필요하다. 컨테이너를 돌릴 수 있는 곳이면 아무 데나 된다.
+빌더(builder.be-myagent.ai)는 MCP 서버를 이 저장소의 Dockerfile로 직접 띄운다(Git 소스 빌드).
+서버 요건은 Streamable HTTP, 컨테이너 포트 1024~65535(8080 제외, 기본 8000)이고, 이 서버는 `0.0.0.0:8000/mcp`로 뜬다.
 
-```bash
-docker build -t yeogi-changup .
-docker run -p 8000:8000 yeogi-changup          # 엔드포인트: https://<배포 주소>/mcp, 상태 확인: /health
-```
+1. **실데이터 DB 조각 만들기** — 개발 PC에서 `pack_db.bat`(또는 `python scripts/pack_db.py`)를 실행하면
+   `data/startup_check_v1.sqlite`(약 195MB)를 gzip으로 압축해 `data/db_parts/`에 24MB 조각과 `MANIFEST.json`을 만든다.
+   GitHub는 파일당 100MB(웹 업로드는 25MB)까지라 원본 대신 조각을 커밋한다. 같은 DB면 언제나 같은 조각이 나온다.
+2. **MCP 서버 등록** — 리소스 → MCP Server → 생성 → 유형 'Git 소스 빌드', Git URL은 이 저장소, 브랜치 `main`,
+   Dockerfile 경로 `Dockerfile`, 컨테이너 포트 `8000`. 환경 변수·시크릿은 필요 없다.
+   이미지 빌드 때 `scripts/unpack_db.py`가 조각을 이어 DB를 되살리고, SHA-256이 MANIFEST와 다르면 빌드가 멈춘다.
+3. **릴리즈 → 검수 → 배포** — 서버 상세의 릴리즈 탭에서 만든다. 릴리즈를 만들 때 도구 정의(이름·설명·입력 형식)가 고정되고,
+   운영자 보안 검수를 통과해야 배포할 수 있다. 서버가 '운영 중'이 되어야 Agent 편집기의 MCP 도구 카드에서 고를 수 있다.
+4. **Agent 플로우** — 채팅 입력 → 에이전트(도구: MCP 도구 카드의 도구 세트, 세션 컨텍스트 연결) → 채팅 출력.
+   에이전트 지시문은 `AGENT_PROMPT.md`의 블록을 그대로 넣고, 고를 수 있으면 temperature는 0.
+   T7(주소 후보 되묻기)처럼 두 번 주고받는 흐름은 세션 컨텍스트가 있어야 이어진다.
+5. **Agent 릴리즈 → 검수 → 배포** — 배포하면 운영 Endpoint(`https://<slug>-<hash>.<domain>/agent/v1/run`, 헤더 `x-api-key`)가 생긴다.
+6. **반복 점검** — `AGENTFLOW_API_KEY`에 키를 넣고
+   `python scripts/run_endpoint.py --url <호출 주소> --repeat 10`으로 실주소 시나리오를 10번씩 보내 답이 같은지 본다
+   (키 하나당 1분 70건 한도 안에서 요청 사이 1.2초를 띄운다).
 
-- 환경변수: `PORT`(기본 8000), `STARTUP_CHECK_DB`(실데이터 DB 경로), `ALLOWED_HOSTS`(쉼표 구분, 선택).
-- 컨테이너는 `--host 0.0.0.0`으로 뜬다. 127.0.0.1로 띄워 터널(ngrok 등) 뒤에 둘 때는 Host 검사에 막히므로
-  `--allowed-hosts 공개도메인`을 준다.
-- API 키·비밀번호가 필요 없는 서버라 문서·영상에 가릴 값이 없다. 심사 결과 발표(12/21)까지 주소와 코드를 바꾸지 않는다.
+- 도구 입출력에는 13자리 넘는 숫자열이 없다(site_id의 PNU·건축물키 숫자를 a~j로 바꿔 적음). 빌더가 카드번호 같은 값이 든 호출을 막기 때문이다.
+- API 키·비밀번호는 저장소·문서·영상에 남기지 않는다. 심사용 키는 공모전 제출란의 '테스트 계정·접근 방법'에만 적는다.
+- 제출 마감부터 결과 발표(12/21)까지 서버와 Agent를 바꾸지 않는다.
+- 다른 곳에 띄울 때: `docker build -t yeogi-changup . && docker run -p 8000:8000 yeogi-changup`(엔드포인트 `/mcp`, 상태 `/health`).
 
 ## 실데이터 DB 빌드(개발 PC에서, 12/3까지)
 
