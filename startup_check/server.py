@@ -182,7 +182,7 @@ def build_server() -> Any:
 
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(prog="python -m startup_check", description="「여기 창업해도 될까?」 MCP 서버")
+    p = argparse.ArgumentParser(prog="python -m startup_check", description="「창업 입지 사전진단」 MCP 서버")
     p.add_argument("--http", action="store_true", help="Streamable HTTP로 실행(기본은 stdio)")
     p.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
     p.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")))

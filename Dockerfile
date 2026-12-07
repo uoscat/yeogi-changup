@@ -1,4 +1,4 @@
-# 「여기 창업해도 될까?」 MCP 서버 (Streamable HTTP, 포트 8000, 경로 /mcp)
+# 「창업 입지 사전진단」 MCP 서버 (Streamable HTTP, 포트 8000, 경로 /mcp)
 # Be My Agent 빌더의 'Git 소스 빌드'용. 실데이터 DB는 data/db_parts/의 gzip 조각을 이미지 안에서 되살린다.
 FROM python:3.12-slim
 

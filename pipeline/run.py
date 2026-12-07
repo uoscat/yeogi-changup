@@ -72,7 +72,7 @@ def fingerprint(path: Path) -> str | None:
 
 
 def _parser(prog: str) -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog=prog, description="여기 창업해도 될까? 실데이터 DB 빌드")
+    p = argparse.ArgumentParser(prog=prog, description="창업 입지 사전진단 실데이터 DB 빌드")
     p.add_argument("--raw", type=Path, default=config.RAW_DIR)
     p.add_argument("--work", type=Path, default=config.WORK_DIR)
     p.add_argument("--out", type=Path, default=config.OUT_DB)

@@ -89,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
 
     log = Tee(LOG)
     py = sys.executable
-    log(f"여기 창업해도 될까? — 실데이터 빌드 ({dt.datetime.now():%Y-%m-%d %H:%M})")
+    log(f"창업 입지 사전진단 — 실데이터 빌드 ({dt.datetime.now():%Y-%m-%d %H:%M})")
     log(f"Python {platform.python_version()} ({py}) · {platform.platform()}")
     log(f"프로젝트 {ROOT}")
     log(f"원천 폴더 {a.src}")
