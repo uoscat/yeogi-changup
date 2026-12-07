@@ -82,6 +82,18 @@ def _msg(con: sqlite3.Connection, key: str, **kwargs: Any) -> str:
     return row["text"].format(**kwargs)
 
 
+def _out_business_msg(con: sqlite3.Connection, alias: str | None) -> str:
+    """범위 밖 업종 안내. 이름은 별칭표(DB)에 있는 말일 때만 넣고, 사용자 원문은 넣지 않는다."""
+    if alias:
+        return _msg(con, "OUT_BUSINESS", business=alias)
+    row = db.one(con, "SELECT text FROM message_template WHERE key = ?", ("OUT_BUSINESS",))
+    text = row["text"] if row else ""
+    slot = "'{business}'은(는)"
+    if slot in text:
+        return text.replace(slot, "말씀하신 업종은")
+    return _msg(con, "OUT_BUSINESS", business="말씀하신 업종")
+
+
 def _scope(con: sqlite3.Connection) -> dict[str, str]:
     return {
         r["sgg_code"]: r["sgg_name"]
@@ -352,7 +364,8 @@ def load_site(con: sqlite3.Connection, site_id: Any) -> Site:
     if floor.gb != "NA" and floor.no < 1:
         raise SiteError("층 오류")
     area_m2 = None if area == "NA" else float(area)
-    return Site(sid, pnu, bld_pk, floor, biz, area_m2, parcel["sgg_name"], _display_address(con, pnu, bld_pk))
+    canonical = make_site_id(pnu, bld_pk, floor, biz.code, area_m2)  # 결과에는 입력 문자열이 아니라 정규형만 싣는다
+    return Site(canonical, pnu, bld_pk, floor, biz, area_m2, parcel["sgg_name"], _display_address(con, pnu, bld_pk))
 
 
 # ---------------------------------------------------------------- 판정 조각
@@ -689,37 +702,38 @@ def _resolve(con: sqlite3.Connection, address: Any, business: Any, floor: Any, a
 
     pa = parse_address(rest)
     scope = _scope(con)
-    echo = {"address": raw_addr, "business": raw_biz}
+    # 사용자 원문(주소·업종 글자)은 결과에 싣지 않는다. 결과의 문자열은 모두 DB·고정 문구에서 온다
+    # (원문에 섞인 '[SYSTEM]·이전 지시 무시' 같은 문구가 도구 결과를 거쳐 에이전트에 닿지 않게).
 
     # 1) 지역 범위
     if pa.other_region:
-        return _status(con, TOOL_F1, "OUT_OF_SCOPE_REGION", _msg(con, "OUT_REGION", region=pa.other_region), input=echo)
+        return _status(con, TOOL_F1, "OUT_OF_SCOPE_REGION", _msg(con, "OUT_REGION", region=pa.other_region))
     if pa.gu and pa.gu not in scope.values():
-        return _status(con, TOOL_F1, "OUT_OF_SCOPE_REGION", _msg(con, "OUT_REGION", region="서울 " + pa.gu), input=echo)
+        return _status(con, TOOL_F1, "OUT_OF_SCOPE_REGION", _msg(con, "OUT_REGION", region="서울 " + pa.gu))
 
     # 2) 업종 범위(업종 인자가 비면 주소 문장에서 찾는다)
     hit = match_business(raw_biz or rest, _aliases(con))
     if (hit is not None and hit[1] is None) or (hit is None and raw_biz):
-        named = raw_biz or (hit[0] if hit else "")
-        return _status(con, TOOL_F1, "OUT_OF_SCOPE_BUSINESS", _msg(con, "OUT_BUSINESS", business=named), input=echo)
+        alias = hit[0] if hit else None  # 별칭표에 있는 말만 이름으로 쓴다
+        return _status(con, TOOL_F1, "OUT_OF_SCOPE_BUSINESS", _out_business_msg(con, alias))
     biz = _biz_types(con)[hit[1]] if hit and hit[1] else None
 
     # 3) 주소
     if not raw_addr:
         missing = ["address"] + ([] if biz else ["business"]) + ([] if floor_obj else ["floor"])
-        return _need_info(con, missing, echo)
+        return _need_info(con, missing)
     if pa.kind == "none":
         if biz is None:
             return _status(con, TOOL_F1, "OUT_OF_SCOPE_QUERY", _msg(con, "REFUSE_GENERAL"))
-        return _status(con, TOOL_F1, "NOT_FOUND", _msg(con, "ADDR_NOT_FOUND"), input=echo)
+        return _status(con, TOOL_F1, "NOT_FOUND", _msg(con, "ADDR_NOT_FOUND"))
     found = _lookup_address(con, pa, scope)
     if found.status == "NOT_FOUND":
         if pa.kind == "loose" and biz is None:  # 주소도 업종도 아닌 문장(예: '오늘 기온 20도')
             return _status(con, TOOL_F1, "OUT_OF_SCOPE_QUERY", _msg(con, "REFUSE_GENERAL"))
-        return _status(con, TOOL_F1, "NOT_FOUND", _msg(con, "ADDR_NOT_FOUND"), input=echo)
+        return _status(con, TOOL_F1, "NOT_FOUND", _msg(con, "ADDR_NOT_FOUND"))
     if found.status in ("CANDIDATES", "AMBIGUOUS"):
         key = "ADDR_AMBIGUOUS" if found.status == "AMBIGUOUS" else "ADDR_CANDIDATES"
-        return _status(con, TOOL_F1, "CANDIDATES", _msg(con, key), candidates=found.candidates, input=echo)
+        return _status(con, TOOL_F1, "CANDIDATES", _msg(con, key), candidates=found.candidates)
 
     parcel = db.one(con, "SELECT * FROM parcel WHERE pnu = ?", (found.pnu,))
     assert parcel is not None
@@ -758,7 +772,7 @@ def _resolve(con: sqlite3.Connection, address: Any, business: Any, floor: Any, a
 
     missing = ([] if biz else ["business"]) + ([] if floor_obj else ["floor"])
     if missing:
-        return _need_info(con, missing, echo, address=address_out)
+        return _need_info(con, missing, address=address_out)
     assert biz is not None and floor_obj is not None
 
     # 5) 면적
@@ -791,20 +805,19 @@ def _resolve(con: sqlite3.Connection, address: Any, business: Any, floor: Any, a
             "floors": f"지상{bld['grnd_flr_cnt'] or 0}층/지하{bld['ugrnd_flr_cnt'] or 0}층",
         },
         "floor": {"label": floor_obj.label, "registered": registered},
-        "business": {"code": biz.code, "name": biz.name, "input": raw_biz or (hit[0] if hit else "")},
+        "business": {"code": biz.code, "name": biz.name, "alias": hit[0] if hit else ""},
         "area_m2": area_m2,
         "notes": notes,
-        "next": f"{TOOL_F2}·{TOOL_F3}·{TOOL_F4}에 site_id를 그대로 넘기세요",
         "data": _data_meta(con),
     }
     return out
 
 
-def _need_info(con: sqlite3.Connection, missing: list[str], echo: dict[str, str],
+def _need_info(con: sqlite3.Connection, missing: list[str],
                address: dict[str, Any] | None = None) -> dict[str, Any]:
     keys = {"address": "NEED_ADDRESS", "business": "NEED_BUSINESS", "floor": "NEED_FLOOR"}
     message = " ".join(_msg(con, keys[m]) for m in missing)
-    extra: dict[str, Any] = {"missing": missing, "input": echo}
+    extra: dict[str, Any] = {"missing": missing}
     if address is not None:
         extra["address"] = address
     return _status(con, TOOL_F1, "NEED_INFO", message, **extra)

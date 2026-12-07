@@ -14,7 +14,7 @@ import os
 import sys
 from typing import Annotated, Any, Callable
 
-from pydantic import Field
+from pydantic import Field, ValidationError
 
 from . import __version__, config, core, db
 
@@ -37,6 +37,13 @@ INSTRUCTIONS = (
     "generate_startup_diagnosis_report의 report는 수정 없이 그대로 전달하세요."
 )
 
+TOOL_PARAMS = {
+    core.TOOL_F1: ("address", "business", "floor", "area"),
+    core.TOOL_F2: ("site_id",),
+    core.TOOL_F3: ("site_id",),
+    core.TOOL_F4: ("site_id",),
+}
+
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
 
 SiteId = Annotated[str, Field(description="resolve_address_and_business가 돌려준 site_id를 그대로 넣는다. 예: v2|bbcdajjjaabaacaaaaa|bbcda-Saaab|F2|KARAOKE|50.00")]
@@ -54,11 +61,50 @@ def _run(tool: str, fn: Callable[..., dict[str, Any]], *args: Any) -> str:
         return core.to_json({"tool": tool, "status": "ERROR", "message": "도구 실행 중 오류가 났어요. 잠시 후 다시 시도해 주세요."})
 
 
+def _rejected(name: str, exc: Exception) -> dict[str, Any]:
+    """인자 검증 실패·없는 도구 이름을 고정 문구로 바꾼다. 호출 인자 값은 한 글자도 싣지 않는다."""
+    if name not in TOOL_PARAMS:
+        return {"tool": "-", "status": "UNKNOWN_TOOL", "message": "없는 도구예요.", "tools": list(TOOL_PARAMS)}
+    fields: list[str] = []
+    cause = exc.__cause__
+    if isinstance(cause, ValidationError):
+        known = set(TOOL_PARAMS[name])
+        fields = sorted({str(e["loc"][0]) for e in cause.errors() if e.get("loc") and str(e["loc"][0]) in known})
+    return {"tool": name, "status": "INVALID_ARGUMENTS", "message": "도구 인자 형식이 올바르지 않아요.", "fields": fields}
+
+
+def _safe_server_class(base: type) -> type:
+    """SDK는 인자 검증 오류를 pydantic 문장 그대로(input_value=호출 인자 원문) 결과에 싣는다.
+    그 원문에 '[SYSTEM]·이전 지시 무시' 같은 문구가 들어 있으면 도구 결과를 거쳐 에이전트에 닿으므로,
+    도구 호출 오류는 모두 고정 문구 JSON으로 바꿔 돌려준다."""
+    from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
+    from mcp.shared.exceptions import MCPError
+    from mcp.types import CallToolResult, TextContent
+
+    class SafeServer(base):  # type: ignore[misc, valid-type]
+        async def call_tool(self, name: str, arguments: dict[str, Any], context: Any = None) -> Any:
+            try:
+                return await super().call_tool(name, arguments, context)
+            except MCPError:
+                raise
+            except ToolError as exc:
+                if isinstance(exc, UnexpectedToolError):
+                    log.error("tool %r crashed", name if name in TOOL_PARAMS else "-", exc_info=exc)
+                else:
+                    log.info("tool %r rejected", name if name in TOOL_PARAMS else "-")
+                body = _rejected(name, exc)
+                return CallToolResult(content=[TextContent(type="text", text=core.to_json(body))], is_error=True)
+
+    SafeServer.__name__ = SafeServer.__qualname__ = f"Safe{base.__name__}"
+    return SafeServer
+
+
 def build_server() -> Any:
     kwargs: dict[str, Any] = {"name": config.SERVER_NAME, "instructions": INSTRUCTIONS}
     if MCP_V2:
         kwargs["version"] = __version__
-    mcp = _Server(**kwargs)
+    server_cls = _safe_server_class(_Server) if MCP_V2 else _Server
+    mcp = server_cls(**kwargs)
 
     @mcp.tool(
         name=core.TOOL_F1,

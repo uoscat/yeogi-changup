@@ -24,7 +24,7 @@ data/rules/*.csv      판정 규칙표(업종·별칭·용도지역 규칙·용�
 data/sample/*.csv     샘플(가상) 원천 데이터
 scenarios/            시나리오 29개(T1~T10 본 시나리오 + E1~E19 경계·예외)와 10회 반복 결과
 scripts/              시나리오 실행기
-tests/                단위·시나리오·재현성·MCP 전송·파이프라인·다운로드 정리 테스트(83개)
+tests/                단위·시나리오·재현성·MCP 전송·파이프라인·다운로드 정리 테스트(93개)
 run_build.bat         (Windows) 더블클릭 한 번으로 설치 → 자가 점검 → 다운로드 정리 → 시험 빌드
 AGENT_PROMPT.md       빌더에 넣을 시스템 프롬프트
 ```
@@ -60,7 +60,7 @@ stdio로 붙는 MCP 호스트 설정 예:
 
 | 기능 | 도구 | 입력 | 출력 |
 | --- | --- | --- | --- |
-| F1 | `resolve_address_and_business` | address(필수), business, floor, area — 모두 사용자 원문 | `site_id`, 정규화 주소·PNU·좌표, 건축물·층 용도, 업종 코드 |
+| F1 | `resolve_address_and_business` | address(필수), business, floor, area — 모두 사용자 원문 | `site_id`, 정규화 주소·좌표, 건축물·층 용도, 업종 코드 |
 | F2 | `check_zoning_and_building` | site_id | 용도지역·지구단위계획·층별 용도 판정, 근거, summary |
 | F3 | `check_school_protection_zone` | site_id | 250m 안 학교, 출입문·경계 거리, 구역, 학교급 예외, 판정, summary |
 | F4 | `generate_startup_diagnosis_report` | site_id | 종합 판정과 고정 형식 `report`(1,200자 이내) |
@@ -71,7 +71,12 @@ stdio로 붙는 MCP 호스트 설정 예:
 - 판정은 `가능 / 조건부 / 불가 / 보류` 네 가지이고, 종합 판정 우선순위는 불가 > 보류 > 조건부 > 가능이다.
 - F1 status: `OK`, `NEED_INFO`(빠진 값을 한 번에 묻기), `CANDIDATES`(오타·동명 주소 후보), `NOT_FOUND`,
   `OUT_OF_SCOPE_REGION`, `OUT_OF_SCOPE_BUSINESS`, `OUT_OF_SCOPE_QUERY`(진단과 무관한 문장). F2~F4: `OK`,
-  `INVALID_SITE_ID`, `OUT_OF_SCOPE_BUSINESS`(면적 기준 초과). 공통: `ERROR`.
+  `INVALID_SITE_ID`, `OUT_OF_SCOPE_BUSINESS`(면적 기준 초과). 공통: `ERROR`, `INVALID_ARGUMENTS`(인자 형식 오류), `UNKNOWN_TOOL`.
+- 도구 결과에는 호출 인자 원문을 싣지 않는다. 결과의 문자열은 모두 DB(공공데이터·규칙표)와 고정 문구에서 나오고,
+  범위 밖 업종도 별칭표에 있는 말만 이름으로 쓴다(그 밖의 말은 '말씀하신 업종'). 인자 형식 오류·없는 도구 이름도
+  SDK 기본 오류 문장(인자 원문이 들어감) 대신 고정 JSON으로 돌려준다. 원문에 섞인 '[SYSTEM]'·'이전 지시 무시' 같은
+  문구가 도구 결과를 거쳐 에이전트에 닿지 않게 하려는 것이다(빌더 보안 검수의 '도구 결과 지시 주입' 항목,
+  `tests/test_injection.py`). F2~F4가 돌려주는 site_id도 입력 문자열이 아니라 DB 값으로 다시 만든 정규형이다.
 - 모든 결과는 키 순서가 고정된 한 줄 JSON 문자열이고, `data`(DB 버전·모드)와 `fp`(본문 해시 12자리)를 붙인다.
   구조화 출력(structuredContent)은 끄고 TextContent 하나만 보낸다. 같은 내용을 두 번 보내지 않으려는 선택이다.
 - 도구 어노테이션: readOnlyHint=true, destructiveHint=false, idempotentHint=true, openWorldHint=false.
@@ -117,6 +122,8 @@ stdio로 붙는 MCP 호스트 설정 예:
    이미지 빌드 때 `scripts/unpack_db.py`가 조각을 이어 DB를 되살리고, SHA-256이 MANIFEST와 다르면 빌드가 멈춘다.
 3. **릴리즈 → 검수 → 배포** — 서버 상세의 릴리즈 탭에서 만든다. 릴리즈를 만들 때 도구 정의(이름·설명·입력 형식)가 고정되고,
    운영자 보안 검수를 통과해야 배포할 수 있다. 서버가 '운영 중'이 되어야 Agent 편집기의 MCP 도구 카드에서 고를 수 있다.
+   검수의 자동 안전성 검사(AI Safe Evaluator)는 공격 입력으로 도구를 불러 결과에 지시·역할 표기가 섞여 나오는지 본다.
+   1.0.0은 F1이 주소·업종 원문을 결과에 되돌려 줘서 '도구 결과 지시 주입'으로 반려됐고, 원문을 싣지 않게 고쳤다.
 4. **Agent 플로우** — '대화형 답변' 템플릿에서 시작해 프롬프트 템플릿·모델 카드를 지우고
    채팅 입력 → 에이전트 → 채팅 출력으로 잇는다. 에이전트에는 세션 컨텍스트(불러올 메시지 수 20)와
    MCP 도구 카드의 도구 세트를 연결한다.
