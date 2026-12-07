@@ -1,0 +1,8 @@
+dataset_id,name,provider,source_url,license,source_crs,reference_date,downloaded_at,files
+D1_zoning,용도지역(샘플·가상),샘플 생성기,-,샘플 데이터,EPSG:5186,2026-11-30,2026-11-30,parcel_zoning.csv
+D2_plan,지구단위계획구역(샘플·가상),샘플 생성기,-,샘플 데이터,EPSG:5186,2026-11-30,2026-11-30,parcel_plan_area.csv
+D3_building,건축물대장 표제부·층별개요(샘플·가상),샘플 생성기,-,샘플 데이터,,2026-11-30,2026-11-30,buildings.csv;building_floors.csv
+D4_parcel,연속지적도·주소(샘플·가상),샘플 생성기,-,샘플 데이터,EPSG:5186,2026-11-30,2026-11-30,parcels.csv;addresses.csv
+D5_school,학교·유치원 위치(샘플·가상),샘플 생성기,-,샘플 데이터,EPSG:5186,2026-11-30,2026-11-30,schools.csv
+D7_gate,학교 출입문 좌표(샘플·가상),샘플 생성기,-,샘플 데이터,EPSG:5186,2026-11-30,2026-11-30,school_gates.csv
+D8_rules,판정 규칙표,직접 작성(법령·조례 원문),data/rules,법령·조례 원문(저작권법상 보호받지 않는 저작물),,2026-11-30,2026-11-30,@rules

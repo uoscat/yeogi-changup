@@ -1,0 +1,54 @@
+alias_key,biz_code,note
+카페,CAFE,
+커피숍,CAFE,
+커피전문점,CAFE,
+커피집,CAFE,
+디저트카페,CAFE,
+베이커리카페,CAFE,
+브런치카페,CAFE,
+북카페,CAFE,
+휴게음식점,CAFE,
+찻집,CAFE,
+일반음식점,RESTAURANT,
+음식점,RESTAURANT,
+식당,RESTAURANT,
+한식당,RESTAURANT,
+중식당,RESTAURANT,
+일식당,RESTAURANT,
+양식당,RESTAURANT,
+레스토랑,RESTAURANT,
+고깃집,RESTAURANT,
+치킨,RESTAURANT,치킨집은 주류를 팔면 일반음식점
+호프,RESTAURANT,
+이자카야,RESTAURANT,
+주점,RESTAURANT,일반음식점 형태의 주점(호프·이자카야 등)
+포차,RESTAURANT,
+노래연습장,KARAOKE,
+노래방,KARAOKE,
+코인노래방,KARAOKE,
+코인노래연습장,KARAOKE,
+pc방,PCBANG,
+피시방,PCBANG,
+피씨방,PCBANG,
+pc카페,PCBANG,
+인터넷카페,PCBANG,
+인터넷컴퓨터게임시설제공업,PCBANG,
+편의점,CONVENIENCE,
+슈퍼마켓,CONVENIENCE,
+슈퍼,CONVENIENCE,
+소매점,CONVENIENCE,
+gs25,CONVENIENCE,
+세븐일레븐,CONVENIENCE,
+이마트24,CONVENIENCE,
+미니스톱,CONVENIENCE,
+단란주점,,v1 범위 밖(별표1 제4호더목·교육환경법 제9조제26호)
+유흥주점,,v1 범위 밖(위락시설)
+키즈카페,,v1 범위 밖(휴게음식점이 아닌 업종)
+보드게임카페,,v1 범위 밖
+만화카페,,v1 범위 밖
+스터디카페,,v1 범위 밖
+룸카페,,v1 범위 밖
+애견카페,,v1 범위 밖
+고양이카페,,v1 범위 밖
+동물카페,,v1 범위 밖
+멀티방,,v1 범위 밖

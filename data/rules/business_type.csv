@@ -1,0 +1,6 @@
+biz_code,biz_name,license_name,area_limit_m2,use_below,basis_below,use_above,basis_above,ledger_change,detail_keywords,edu_item_no,edu_note_item,edu_exempt
+CAFE,카페(휴게음식점),휴게음식점영업,300,1종근생,별표1 제3호나목,2종근생,별표1 제4호아목,0,[],,,[]
+RESTAURANT,일반음식점,일반음식점영업,,2종근생,별표1 제4호자목,,,0,[],,,[]
+KARAOKE,노래연습장,노래연습장업,,2종근생,별표1 제4호러목,,,1,"[""노래연습장""]",24,,"[""유치원"",""대학""]"
+PCBANG,PC방,인터넷컴퓨터게임시설제공업,500,2종근생,별표1 제4호사목,,,1,"[""인터넷컴퓨터게임"",""pc방"",""피시방""]",19,,"[""유치원"",""대학""]"
+CONVENIENCE,편의점,소매점,1000,1종근생,별표1 제3호가목,,,0,[],,18,"[""유치원"",""대학""]"

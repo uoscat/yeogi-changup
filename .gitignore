@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+data/*.tmp
+data/tmp*.sqlite
+data/*.tmp.sqlite
+data/*.part
+# 실데이터 DB 원본(195MB)은 올리지 않는다 — data/db_parts/의 gzip 조각으로 올린다(scripts/pack_db.py)
+data/startup_check_v1.sqlite
+raw/
+work/

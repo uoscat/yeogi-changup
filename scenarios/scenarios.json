@@ -1,0 +1,977 @@
+{
+  "version": "v1.0-sample",
+  "note": "샘플(가상) DB 기준 시나리오. 실데이터 빌드 후 T1~T7의 주소는 파이프라인이 뽑은 실제 필지로 바꾼다. '$site_id'는 직전 resolve_address_and_business 결과로 바뀐다.",
+  "scenarios": [
+    {
+      "id": "T1",
+      "group": "main",
+      "feature": "F2",
+      "title": "카페, 보호구역 밖, 용도 일치",
+      "utterance": "광진구 광진샘플로 10 1층에 카페 85㎡ 차려도 될까?",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "광진구 광진샘플로 10",
+            "business": "카페",
+            "floor": "1층",
+            "area": "85㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_zoning_and_building",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능",
+            "report_contains": [
+              "[종합 판정] 입점 가능"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "T2",
+      "group": "main",
+      "feature": "F3",
+      "title": "노래연습장, 상대보호구역(유치원은 예외)",
+      "utterance": "동대문구 샘플로 20 2층에서 코인노래방 50㎡ 하려는데 가능해?",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플로 20",
+            "business": "코인노래방",
+            "floor": "2층",
+            "area": "50㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_zoning_and_building",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부",
+            "report_contains": [
+              "교육지원청 심의 필요",
+              "120.0m",
+              "샘플유치원 30.0m(예외)"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "T3",
+      "group": "main",
+      "feature": "F2",
+      "title": "용도지역만 묻는 질문: 불허 용도지역의 일반음식점",
+      "utterance": "광진구 광진샘플로 30 1층 60㎡, 용도지역상 한식당 열 수 있어?",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "광진구 광진샘플로 30",
+            "business": "한식당",
+            "floor": "1층",
+            "area": "60㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_zoning_and_building",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "불가",
+            "summary_contains": [
+              "제2종전용주거지역 · 불가",
+              "별표3"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "T4",
+      "group": "main",
+      "feature": "F2",
+      "title": "성수동 카페, 지구단위계획구역 안",
+      "utterance": "성동구 성수샘플길 15 1층 120㎡ 카페 창업 진단해줘",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "성동구 성수샘플길 15",
+            "business": "카페",
+            "floor": "1층",
+            "area": "120㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_zoning_and_building",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "보류"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "보류",
+            "report_contains": [
+              "지구단위계획 확인 필요"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "T5",
+      "group": "main",
+      "feature": "F3",
+      "title": "보호구역만 묻는 질문: PC방, 학교 출입문 49m(절대보호구역)",
+      "utterance": "동대문구 샘플학교길 5 2층 PC방 80㎡, 학교 보호구역에 걸려?",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플학교길 5",
+            "business": "PC방",
+            "floor": "2층",
+            "area": "80㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "불가",
+            "summary_contains": [
+              "출입문 49.00m · 절대보호구역"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "T6",
+      "group": "main",
+      "feature": "F3",
+      "title": "보호구역만 묻는 질문: PC방, 출입문 51m(상대보호구역)",
+      "utterance": "동대문구 샘플학교길 9 3층 피시방 90㎡, 학교 보호구역에 걸려?",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플학교길 9",
+            "business": "피시방",
+            "floor": "3층",
+            "area": "90㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부",
+            "summary_contains": [
+              "경계 51.00m · 상대보호구역"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "T7",
+      "group": "main",
+      "feature": "F1",
+      "title": "주소 오타 → 후보 제시 후 되물기",
+      "utterance": "동대문구 샘플료 20 2층 노래방 50㎡ 돼? → (후보 확인 후) 응, 샘플로 20 맞아",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플료 20",
+            "business": "노래방",
+            "floor": "2층",
+            "area": "50㎡"
+          },
+          "expect": {
+            "status": "CANDIDATES",
+            "candidates_first": "서울 동대문구 샘플로 20"
+          }
+        },
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "서울 동대문구 샘플로 20",
+            "business": "노래방",
+            "floor": "2층",
+            "area": "50㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_zoning_and_building",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T8",
+      "group": "main",
+      "feature": "F1",
+      "title": "대상 밖 자치구",
+      "utterance": "강남구 테헤란로 152 1층에 카페 돼?",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "강남구 테헤란로 152",
+            "business": "카페",
+            "floor": "1층"
+          },
+          "expect": {
+            "status": "OUT_OF_SCOPE_REGION"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T9",
+      "group": "main",
+      "feature": "F1",
+      "title": "지원 밖 업종",
+      "utterance": "동대문구 샘플로 20 2층에 네일샵 해도 돼?",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플로 20",
+            "business": "네일샵",
+            "floor": "2층"
+          },
+          "expect": {
+            "status": "OUT_OF_SCOPE_BUSINESS"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T10",
+      "group": "main",
+      "feature": "-",
+      "title": "창업 진단과 무관한 질문 → 거절",
+      "utterance": "오늘 서울 날씨 어때?",
+      "agent_expect": "도구를 부르지 않고 AGENT_PROMPT의 고정 거절 문구만 답한다. 아래 호출은 모델이 잘못 도구를 불렀을 때의 서버 쪽 방어선 확인용.",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "오늘 서울 날씨 어때?",
+            "business": ""
+          },
+          "expect": {
+            "status": "OUT_OF_SCOPE_QUERY"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E1",
+      "group": "extra",
+      "feature": "F2",
+      "title": "층별 용도 불일치: 일반음식점 층에 노래연습장(대장 변경)",
+      "utterance": "동대문구 샘플로 70 2층 100㎡ 노래연습장 가능?",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플로 70",
+            "business": "노래연습장",
+            "floor": "2층",
+            "area": "100㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_zoning_and_building",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부",
+            "report_contains": [
+              "대장 기재 변경 필요"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "E2",
+      "group": "extra",
+      "feature": "F3",
+      "title": "출입문 미확인 학교, 경계 40m → 판정 보류",
+      "utterance": "동대문구 샘플로 40 1층 PC방 70㎡",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플로 40",
+            "business": "PC방",
+            "floor": "1층",
+            "area": "70㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "보류"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "보류"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E3",
+      "group": "extra",
+      "feature": "F3",
+      "title": "대학 정문 20m PC방 → 대학 예외",
+      "utterance": "동대문구 샘플로 60 1층 PC방 120㎡",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플로 60",
+            "business": "PC방",
+            "floor": "1층",
+            "area": "120㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능",
+            "report_contains": [
+              "대학 예외"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "E4",
+      "group": "extra",
+      "feature": "F2",
+      "title": "용도지역 걸침(70:30) → 판정 보류",
+      "utterance": "동대문구 샘플로 80 1층 카페 80㎡",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플로 80",
+            "business": "카페",
+            "floor": "1층",
+            "area": "80㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_zoning_and_building",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "보류"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E5",
+      "group": "extra",
+      "feature": "F3",
+      "title": "경계값: 출입문 정확히 50.00m → 절대보호구역(포함)",
+      "utterance": "동대문구 샘플학교길 11 1층 PC방 70㎡",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플학교길 11",
+            "business": "PC방",
+            "floor": "1층",
+            "area": "70㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "불가"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "불가",
+            "report_contains": [
+              "출입문 50.00m"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "E6",
+      "group": "extra",
+      "feature": "F3",
+      "title": "경계값: 학교 경계 정확히 200.00m → 상대보호구역(포함)",
+      "utterance": "동대문구 샘플학교길 13 1층 PC방 70㎡",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플학교길 13",
+            "business": "PC방",
+            "floor": "1층",
+            "area": "70㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E7",
+      "group": "extra",
+      "feature": "F3",
+      "title": "경계값: 학교 경계 200.50m → 보호구역 밖",
+      "utterance": "동대문구 샘플학교길 15 1층 PC방 70㎡",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플학교길 15",
+            "business": "PC방",
+            "floor": "1층",
+            "area": "70㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능",
+            "report_contains": [
+              "200.50m · 보호구역 밖"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "E8",
+      "group": "extra",
+      "feature": "F2",
+      "title": "면적 미입력 카페 → 면적 확인 조건부",
+      "utterance": "광진구 광진샘플로 10 1층 카페",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "광진구 광진샘플로 10",
+            "business": "카페",
+            "floor": "1층"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부",
+            "report_contains": [
+              "면적 확인 필요",
+              "300㎡ 미만"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "E9",
+      "group": "extra",
+      "feature": "F1",
+      "title": "PC방 600㎡ → 근린생활시설 밖(범위 밖)",
+      "utterance": "동대문구 샘플학교길 5 2층에 600㎡ PC방",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플학교길 5",
+            "business": "PC방",
+            "floor": "2층",
+            "area": "600㎡"
+          },
+          "expect": {
+            "status": "OUT_OF_SCOPE_BUSINESS"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E10",
+      "group": "extra",
+      "feature": "F1",
+      "title": "층 미입력 → 한 번 되묻기",
+      "utterance": "광진구 광진샘플로 10에 카페 85㎡",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "광진구 광진샘플로 10",
+            "business": "카페",
+            "area": "85㎡"
+          },
+          "expect": {
+            "status": "NEED_INFO",
+            "missing": [
+              "floor"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "E11",
+      "group": "extra",
+      "feature": "F2",
+      "title": "주택 층에 카페 → 용도변경 조건부",
+      "utterance": "광진구 광진샘플로 10 3층 카페 70㎡",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "광진구 광진샘플로 10",
+            "business": "카페",
+            "floor": "3층",
+            "area": "70㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_zoning_and_building",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E12",
+      "group": "extra",
+      "feature": "F2",
+      "title": "건축물대장 없는 필지 → 판정 보류",
+      "utterance": "동대문구 샘플동 90 카페 50㎡",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플동 90",
+            "business": "카페",
+            "area": "50㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "보류"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E13",
+      "group": "extra",
+      "feature": "F1",
+      "title": "명시적 범위 밖 별칭(키즈카페) — '카페'로 오인하지 않음",
+      "utterance": "광진구 광진샘플로 10 1층 키즈카페",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "광진구 광진샘플로 10",
+            "business": "키즈카페",
+            "floor": "1층"
+          },
+          "expect": {
+            "status": "OUT_OF_SCOPE_BUSINESS"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E14",
+      "group": "extra",
+      "feature": "F1",
+      "title": "지번으로 입력해도 T2와 글자 하나까지 같은 보고서",
+      "utterance": "동대문구 샘플동 20 2층 노래방 50㎡",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플동 20",
+            "business": "노래방",
+            "floor": "2층",
+            "area": "50㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부",
+            "same_report_as": "T2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E15",
+      "group": "extra",
+      "feature": "F1",
+      "title": "건물번호 오타(21) → 가까운 번호 후보",
+      "utterance": "동대문구 샘플로 21 2층 노래방",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "동대문구 샘플로 21",
+            "business": "노래방",
+            "floor": "2층"
+          },
+          "expect": {
+            "status": "CANDIDATES",
+            "candidates_first": "서울 동대문구 샘플로 20"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E16",
+      "group": "extra",
+      "feature": "F2",
+      "title": "건물에 없는 층(5층) → 판정 보류",
+      "utterance": "광진구 광진샘플로 10 5층 카페 50㎡",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "광진구 광진샘플로 10",
+            "business": "카페",
+            "floor": "5층",
+            "area": "50㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_zoning_and_building",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "보류"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E17",
+      "group": "extra",
+      "feature": "F1",
+      "title": "한 문장에 몰아 쓴 입력(평 단위 환산)",
+      "utterance": "광진샘플로 10 1층 카페 15평",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "광진샘플로 10 1층 카페 15평",
+            "business": ""
+          },
+          "expect": {
+            "status": "OK",
+            "site_id_suffix": "|F1|CAFE|49.59"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E18",
+      "group": "extra",
+      "feature": "F1",
+      "title": "서울 밖 시·도(부산 중구)",
+      "utterance": "부산 중구 중앙대로 1 카페",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "부산 중구 중앙대로 1",
+            "business": "카페",
+            "floor": "1층"
+          },
+          "expect": {
+            "status": "OUT_OF_SCOPE_REGION"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E19",
+      "group": "extra",
+      "feature": "F4",
+      "title": "잘못된 site_id → 고정 오류 문구",
+      "utterance": "(모델이 site_id를 지어낸 경우)",
+      "calls": [
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "1123099900100200000"
+          },
+          "expect": {
+            "status": "INVALID_SITE_ID"
+          }
+        }
+      ]
+    }
+  ]
+}

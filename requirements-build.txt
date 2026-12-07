@@ -1,0 +1,8 @@
+# 실데이터 DB 빌드용(개발 PC에서만). 서버 실행에는 필요 없다 → requirements.txt만 설치.
+#   pip install -r requirements-build.txt
+geopandas>=0.14
+shapely>=2.0
+pyproj>=3.6
+pyogrio>=0.7
+numpy>=1.24
+openpyxl>=3.1      # 원천 파일이 XLSX일 때만 쓰임
