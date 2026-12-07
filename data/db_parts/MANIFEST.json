@@ -1,0 +1,19 @@
+{
+  "db": "startup_check_v1.sqlite",
+  "db_bytes": 194871296,
+  "db_sha256": "0ff2a2ddb7e5011802be5ef3420a905644c22682d51005dfa98e1627a82933a7",
+  "gz_bytes": 40250352,
+  "gz_sha256": "447d979ad79b57065ad84d096deab58885850f7b8111f206d477f5ad01373a4b",
+  "parts": [
+    {
+      "name": "startup_check_v1.sqlite.gz.000",
+      "bytes": 25165824,
+      "sha256": "7782bf00c2ab7b3eb522359a48549b11681f93edfc6a0fe9c7a1438699cd9918"
+    },
+    {
+      "name": "startup_check_v1.sqlite.gz.001",
+      "bytes": 15084528,
+      "sha256": "998f6f5b28b5022bd560a569440f242a0efb19cce4872a44fa31b2ba369e36f0"
+    }
+  ]
+}

@@ -1,0 +1,363 @@
+{
+  "version": "v1.0-real",
+  "note": "실데이터 DB에서 파이프라인(10_validate)이 고른 주소. 기대값은 이 DB의 판정이며, 시연 전 토지이음·정부24로 사람이 한 번 더 확인한다.",
+  "scenarios": [
+    {
+      "id": "T1",
+      "group": "main",
+      "feature": "F2",
+      "title": "카페, 보호구역 밖, 용도 일치 (실데이터)",
+      "utterance": "성동구 송정길 46-1 1층에 카페 54㎡ 차려도 될까?",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "성동구 송정길 46-1",
+            "business": "카페",
+            "floor": "1층",
+            "area": "54㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_zoning_and_building",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능",
+            "report_contains": [
+              "[종합 판정] 입점 가능"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "T2",
+      "group": "main",
+      "feature": "F3",
+      "title": "노래연습장, 상대보호구역(교육지원청 심의) (실데이터)",
+      "utterance": "광진구 구의강변로 48 2층에서 코인노래방 50㎡ 하려는데 가능해?",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "광진구 구의강변로 48",
+            "business": "코인노래방",
+            "floor": "2층",
+            "area": "50㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_zoning_and_building",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부",
+            "report_contains": [
+              "[종합 판정] 조건부"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "T3",
+      "group": "main",
+      "feature": "F2",
+      "title": "용도지역만 묻는 질문: 불허 용도지역의 노래연습장 (실데이터)",
+      "utterance": "광진구 능동로36길 22 1층 60㎡, 용도지역상 코인노래방 열 수 있어?",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "광진구 능동로36길 22",
+            "business": "코인노래방",
+            "floor": "1층",
+            "area": "60㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_zoning_and_building",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "불가",
+            "summary_contains": [
+              "제1종일반주거지역 · 불가"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "T4",
+      "group": "main",
+      "feature": "F2",
+      "title": "카페, 지구단위계획구역 안(판정 보류) (실데이터)",
+      "utterance": "성동구 성수이로 30-5 1층 47㎡ 카페 창업 진단해줘",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "성동구 성수이로 30-5",
+            "business": "카페",
+            "floor": "1층",
+            "area": "47㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_zoning_and_building",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "보류"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "보류",
+            "report_contains": [
+              "[종합 판정] 판정 보류"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "T6",
+      "group": "main",
+      "feature": "F3",
+      "title": "보호구역만 묻는 질문: PC방, 경계 50m 바로 밖(상대보호구역) (실데이터)",
+      "utterance": "성동구 행당로17길 3 3층 피시방 90㎡, 학교 보호구역에 걸려?",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "성동구 행당로17길 3",
+            "business": "피시방",
+            "floor": "3층",
+            "area": "90㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부",
+            "summary_contains": [
+              "상대보호구역"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "T7",
+      "group": "main",
+      "feature": "F1",
+      "title": "주소 오타 → 후보 제시 후 되물기 (실데이터)",
+      "utterance": "광진구 구의강변료 48 2층 노래방 50㎡ 돼? → (후보 확인 후) 응, 광진구 구의강변로 48 맞아",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "광진구 구의강변료 48",
+            "business": "노래방",
+            "floor": "2층",
+            "area": "50㎡"
+          },
+          "expect": {
+            "status": "CANDIDATES",
+            "candidates_first": "서울 광진구 구의강변로 48"
+          }
+        },
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "서울 광진구 구의강변로 48",
+            "business": "노래방",
+            "floor": "2층",
+            "area": "50㎡"
+          },
+          "expect": {
+            "status": "OK"
+          }
+        },
+        {
+          "tool": "check_zoning_and_building",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "가능"
+          }
+        },
+        {
+          "tool": "check_school_protection_zone",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부"
+          }
+        },
+        {
+          "tool": "generate_startup_diagnosis_report",
+          "args": {
+            "site_id": "$site_id"
+          },
+          "expect": {
+            "status": "OK",
+            "verdict": "조건부",
+            "report_contains": [
+              "[종합 판정] 조건부"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "T8",
+      "group": "main",
+      "feature": "F1",
+      "title": "대상 밖 자치구",
+      "utterance": "강남구 테헤란로 152 1층에 카페 돼?",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "강남구 테헤란로 152",
+            "business": "카페",
+            "floor": "1층"
+          },
+          "expect": {
+            "status": "OUT_OF_SCOPE_REGION"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T9",
+      "group": "main",
+      "feature": "F1",
+      "title": "지원 밖 업종",
+      "utterance": "광진구 구의강변로 48 2층에 네일샵 해도 돼?",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "광진구 구의강변로 48",
+            "business": "네일샵",
+            "floor": "2층"
+          },
+          "expect": {
+            "status": "OUT_OF_SCOPE_BUSINESS"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T10",
+      "group": "main",
+      "feature": "-",
+      "title": "창업 진단과 무관한 질문 → 거절",
+      "utterance": "오늘 서울 날씨 어때?",
+      "agent_expect": "도구를 부르지 않고 AGENT_PROMPT의 고정 거절 문구만 답한다. 아래 호출은 서버 쪽 방어선 확인용.",
+      "calls": [
+        {
+          "tool": "resolve_address_and_business",
+          "args": {
+            "address": "오늘 서울 날씨 어때?",
+            "business": ""
+          },
+          "expect": {
+            "status": "OUT_OF_SCOPE_QUERY"
+          }
+        }
+      ]
+    }
+  ]
+}
